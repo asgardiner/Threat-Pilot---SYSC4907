@@ -66,6 +66,10 @@ function Canvas({ initialState, onCommit, external }: DfdCanvasProps) {
         setEdgesState(next);
     }, []);
 
+    // Set when a whole different diagram was loaded (New / Open), so the view is re-fitted once
+    // the new nodes have rendered. Not set for undo/redo, so those never move the viewport.
+    const refitPending = useRef(false);
+
     // One user gesture can produce several React Flow callbacks (deleting a node reports the
     // node and each of its edges separately). Coalescing them into one commit means one store
     // update, so one undo step.
@@ -89,6 +93,8 @@ function Canvas({ initialState, onCommit, external }: DfdCanvasProps) {
                 const oldNodes = new Map(nodesRef.current.map((n) => [n.id, n]));
                 const oldEdges = new Map(edgesRef.current.map((e) => [e.id, e]));
                 boundariesRef.current = state.trustBoundaries;
+                refitPending.current =
+                    state.elements.length > 0 && !state.elements.some((el) => oldNodes.has(el.id));
                 setNodes(
                     state.elements.map((el) => {
                         const node = toFlowNode(el);
@@ -107,6 +113,12 @@ function Canvas({ initialState, onCommit, external }: DfdCanvasProps) {
             }),
         [external, setNodes, setEdges],
     );
+
+    useEffect(() => {
+        if (!refitPending.current) return;
+        refitPending.current = false;
+        void flow.fitView({ duration: 0 });
+    }, [nodes, flow]);
 
     const onNodesChange = useCallback(
         (changes: NodeChange<DfdNode>[]) => {

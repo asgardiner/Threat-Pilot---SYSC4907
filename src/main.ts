@@ -1,7 +1,7 @@
-import type { Diagram, DiagramState, Plugin } from './kernel/contracts';
-import { bindDiagram } from "./kernel/diagramBinding";
+import type { Diagram, Plugin } from './kernel/contracts';
+import { bindDiagram } from './kernel/diagramBinding';
 import { KernelEventBus } from './kernel/eventBus';
-import { SCHEMA_VERSION } from "./kernel/model/schema";
+import { SCHEMA_VERSION } from './kernel/model/schema';
 import { PluginRegistry } from './kernel/pluginRegistry';
 import { modelStore } from './kernel/state/store';
 import { createProjectIO } from './kernel/services/projectIO';
@@ -16,6 +16,7 @@ const events = new KernelEventBus();
 const registry = new PluginRegistry(events);
 
 registerPlugins(registry);
+// Let the state store announce `ModelChanged` on the bus (the diagram plug-in listens for it).
 modelStore.getState().connectEvents(events);
 
 const slots = new SlotRegistry();
@@ -74,22 +75,38 @@ window.addEventListener('beforeunload', (event) => {
     if (modelStore.getState().dirty) event.preventDefault();
 });
 
-function diagramStateFromStore(): DiagramState {
-    const project = modelStore.getState().project;
-    if (!project) {
-        return { elements: [], dataFlows: [], trustBoundaries: [] };
-    }
-    return {
-        elements: project.elements,
-        dataFlows: project.dataFlows,
-        trustBoundaries: project.trustBoundaries,
-    };
+/**
+ * The diagram needs an open project to mount against. Start with a blank one (not marked dirty)
+ * until K3 (#14) adds a real project manager / start screen.
+ */
+function ensureProject(): void {
+    if (modelStore.getState().project) return;
+    const now = new Date().toISOString();
+    modelStore.getState().loadProject({
+        schemaVersion: SCHEMA_VERSION,
+        id: crypto.randomUUID(),
+        title: 'Untitled threat model',
+        owner: '',
+        description: '',
+        reviewers: [],
+        methodologyIds: [],
+        elements: [],
+        dataFlows: [],
+        trustBoundaries: [],
+        threats: [],
+        createdAt: now,
+        updatedAt: now,
+    });
 }
 
 /**
- * Mount a Diagram plug-in into the canvas slot when one is registered.
- * Uses a visual host + accessible sibling so createRoot(container) does not
- * wipe the accessible view (D1 pattern).
+ * Mount the Diagram plug-in into the canvas slot (D1).
+ *
+ * The visual host and the accessible view are siblings, so `createRoot(visual)` does not wipe
+ * the accessible view. `bindDiagram` is the only thing that connects the plug-in to the store:
+ * it mounts the current diagram and turns every `onChange` into store actions, so edits are
+ * validated, undoable, marked dirty and announced like any other change. Model changes made
+ * elsewhere (undo, New, Open) reach the plug-in through `ModelChanged` on the event bus.
  */
 async function registerDiagramSlot(): Promise<void> {
     const diagram = registry.getByKind('diagram').find((p): p is Diagram => p.kind === 'diagram');
@@ -107,16 +124,9 @@ async function registerDiagramSlot(): Promise<void> {
             accessible.className = 'tp-diagram-accessible';
             container.replaceChildren(visual, accessible);
 
-            diagram.mount(visual, diagramStateFromStore());
+            const unbind = bindDiagram({ diagram, container: visual, store: modelStore });
             accessible.append(diagram.getAccessibleView());
-            const stop = diagram.onChange(() => {
-                /* store writes land with bindDiagram once D1 merges */
-            });
-
-            return () => {
-                stop();
-                diagram.unmount();
-            };
+            return unbind;
         },
     });
 }
@@ -132,6 +142,8 @@ async function enableIoPlugins(): Promise<void> {
 }
 
 async function boot(): Promise<void> {
+    ensureProject();
+
     for (const [what, start] of [
         ['Storage / exporter', enableIoPlugins],
         ['Diagram', registerDiagramSlot],
@@ -152,6 +164,7 @@ async function boot(): Promise<void> {
 
 void boot();
 
+// Dev-only handle for inspecting the store from the browser console.
 if (import.meta.env.DEV) {
     (window as unknown as { threatpilot: unknown }).threatpilot = {
         store: modelStore,
@@ -159,42 +172,4 @@ if (import.meta.env.DEV) {
         registry,
         slots,
     };
-}
-
-// Let the state store announce `ModelChanged` on the bus.
-modelStore.getState().connectEvents(events);
-
-// TEMPORARY: open an empty project and show the diagram canvas full-screen.
-// The real shell (project picker, storage, panels) replaces this in later tickets.
-const now = new Date().toISOString();
-modelStore.getState().loadProject({
-    schemaVersion: SCHEMA_VERSION,
-    id: "draft",
-    title: "Untitled",
-    owner: "",
-    description: "",
-    reviewers: [],
-    methodologyIds: [],
-    elements: [],
-    dataFlows: [],
-    trustBoundaries: [],
-    threats: [],
-    createdAt: now,
-    updatedAt: now,
-});
-
-async function showDiagram(): Promise<void> {
-    const diagram = registry.getByKind("diagram").find((p): p is Diagram => p.kind === "diagram");
-    const container = document.getElementById("root");
-    if (!diagram || !container) throw new Error("Diagram plug-in or #root is missing");
-
-    await registry.enable(diagram.id);
-    bindDiagram({ diagram, container, store: modelStore });
-}
-
-void showDiagram();
-
-// Dev-only handle for inspecting the store from the browser console.
-if (import.meta.env.DEV) {
-    (window as unknown as { threatpilot: unknown }).threatpilot = { store: modelStore, events };
 }
