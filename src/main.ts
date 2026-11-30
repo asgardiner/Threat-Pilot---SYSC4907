@@ -8,6 +8,7 @@ import { createProjectIO } from './kernel/services/projectIO';
 import { downloadBlob } from './kernel/services/download';
 import { createNotice } from './kernel/ui/notice';
 import { mountShell, type ShellActions } from './kernel/ui/shell';
+import { mountViewToggle } from './kernel/ui/viewToggle';
 import { SlotRegistry } from './kernel/ui/slots';
 import { mountThreatsPanel } from './kernel/ui/threatsPanel';
 import { registerPlugins } from './plugins/index';
@@ -103,10 +104,13 @@ function ensureProject(): void {
  * Mount the Diagram plug-in into the canvas slot (D1).
  *
  * The visual host and the accessible view are siblings, so `createRoot(visual)` does not wipe
- * the accessible view. `bindDiagram` is the only thing that connects the plug-in to the store:
- * it mounts the current diagram and turns every `onChange` into store actions, so edits are
- * validated, undoable, marked dirty and announced like any other change. Model changes made
- * elsewhere (undo, New, Open) reach the plug-in through `ModelChanged` on the event bus.
+ * the accessible view. A toggle above them switches between the two (D3, NFR 2); both stay
+ * mounted and the inactive one is `hidden`.
+ *
+ * `bindDiagram` is the only thing that connects the plug-in to the store: it mounts the current
+ * diagram and turns every `onChange` into store actions, so edits are validated, undoable,
+ * marked dirty and announced like any other change. Model changes made elsewhere (undo, New,
+ * Open) reach the plug-in through `ModelChanged` on the event bus.
  */
 async function registerDiagramSlot(): Promise<void> {
     const diagram = registry.getByKind('diagram').find((p): p is Diagram => p.kind === 'diagram');
@@ -122,11 +126,14 @@ async function registerDiagramSlot(): Promise<void> {
             visual.style.cssText = 'flex:1;min-height:0;height:100%;';
             const accessible = document.createElement('div');
             accessible.className = 'tp-diagram-accessible';
-            container.replaceChildren(visual, accessible);
+            const toggle = mountViewToggle(container, { canvas: visual, list: accessible });
 
             const unbind = bindDiagram({ diagram, container: visual, store: modelStore });
             accessible.append(diagram.getAccessibleView());
-            return unbind;
+            return () => {
+                unbind();
+                toggle.destroy();
+            };
         },
     });
 }
