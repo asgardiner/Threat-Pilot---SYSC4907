@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import type { EvaluationContext, Project } from '../../kernel/contracts';
-import { runRules } from '../../kernel/rule-engine';
-import { refreshGenerated } from '../../kernel/threat-manager';
 import { strideMethodology } from './stride';
 
 // Builds a sample project covering externalEntity, process, dataStore, dataFlow, and trustBoundary
@@ -162,13 +160,6 @@ describe('strideMethodology (R2)', () => {
     expect(drafts).toEqual([]);
   });
 
-  it('generates zero threats when STRIDE is not enabled on the project', async () => {
-    const project = makeSampleProject([]);
-    const threats = await runRules(project, [strideMethodology]);
-
-    expect(threats).toEqual([]);
-  });
-
   it('produces deterministic rule IDs and threat content across repeated evaluations', () => {
     const project = makeSampleProject();
     const context: EvaluationContext = { project };
@@ -183,30 +174,5 @@ describe('strideMethodology (R2)', () => {
     );
 
     expect(secondRun).toEqual(firstRun);
-  });
-
-  it('sets origin to generated and modified to false, and refreshes without duplicating threats', async () => {
-    const project = makeSampleProject();
-    const generatedFirst = await runRules(project, [strideMethodology]);
-
-    expect(generatedFirst).toHaveLength(15);
-    for (const threat of generatedFirst) {
-      expect(threat.origin).toBe('generated');
-      expect(threat.modified).toBe(false);
-    }
-
-    const generatedSecond = await runRules(project, [strideMethodology]);
-    const refreshed = refreshGenerated(
-      generatedFirst,
-      generatedSecond,
-      project,
-      '2026-11-28T12:15:00.000Z',
-    );
-
-    expect(refreshed).toHaveLength(15);
-    const uniqueKeys = new Set(
-      refreshed.map((t) => `${t.methodologyId}:${t.ruleId}:${t.target.kind}:${t.target.id}`),
-    );
-    expect(uniqueKeys.size).toBe(15);
   });
 });

@@ -265,6 +265,10 @@ export const strideMethodology: Methodology = {
   rules: STRIDE_RULE_DEFINITIONS.map((def) => def.rule),
 
   evaluate(target: DiagramTarget, _context: EvaluationContext): ThreatDraft[] {
+    if (!_context.project) {
+      return [];
+    }
+
     const targetType = getStrideTargetType(target);
     if (!targetType) {
       return [];
