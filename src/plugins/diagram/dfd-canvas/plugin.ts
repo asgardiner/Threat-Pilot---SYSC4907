@@ -7,7 +7,7 @@ import type {
     PluginContext,
     Project,
 } from '@kernel/contracts';
-import { renderAccessibleView } from './accessibleView';
+import { createAccessibleView, type AccessibleView } from './accessibleView';
 import { diagramEquals } from './convert';
 import { DfdCanvas, type ExternalSync } from './DfdCanvas';
 
@@ -42,7 +42,7 @@ export class DfdCanvasPlugin implements Diagram {
     private context: PluginContext | undefined;
     private root: Root | undefined;
     private stopModelEvents: (() => void) | undefined;
-    private view: HTMLElement | undefined;
+    private accessible: AccessibleView | undefined;
 
     /** What the canvas currently shows. Used to ignore events that change nothing visible. */
     private current: DiagramState = EMPTY_STATE;
@@ -95,9 +95,20 @@ export class DfdCanvasPlugin implements Diagram {
         };
     }
 
+    /**
+     * The keyboard-operable list view (D3). Always the same element, so the host can attach it
+     * once. Edits made in it go through `commitFromList`, i.e. the same path as canvas edits.
+     */
     getAccessibleView(): HTMLElement {
-        this.view ??= document.createElement('section');
-        return this.view;
+        return this.accessibleView().element;
+    }
+
+    private accessibleView(): AccessibleView {
+        this.accessible ??= createAccessibleView({
+            getState: () => this.current,
+            commit: this.commitFromList,
+        });
+        return this.accessible;
     }
 
     /** The canvas reports a user edit. */
@@ -121,6 +132,16 @@ export class DfdCanvasPlugin implements Diagram {
         }
     };
 
+    /**
+     * The list view reports an edit. Same as a canvas edit (store update, undo step, dirty flag),
+     * plus the canvas has to be told, because it did not make this change itself.
+     */
+    private readonly commitFromList = (state: DiagramState): void => {
+        if (diagramEquals(state, this.current)) return;
+        this.commit(state);
+        for (const listener of [...this.externalListeners]) listener(state);
+    };
+
     /** The model changed. Only act if it changed something this canvas shows and did not cause. */
     private receive(project: Project): void {
         if (this.notifying) return;
@@ -132,7 +153,7 @@ export class DfdCanvasPlugin implements Diagram {
     }
 
     private refreshAccessibleView(): void {
-        renderAccessibleView(this.getAccessibleView(), this.current);
+        this.accessibleView().render(this.current);
     }
 }
 
