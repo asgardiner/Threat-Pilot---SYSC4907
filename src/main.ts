@@ -1,4 +1,4 @@
-import type { Diagram, Plugin } from './kernel/contracts';
+import type { Diagram, Methodology, Plugin } from './kernel/contracts';
 import { bindDiagram } from './kernel/diagramBinding';
 import { KernelEventBus } from './kernel/eventBus';
 import { SCHEMA_VERSION } from './kernel/model/schema';
@@ -6,7 +6,9 @@ import { PluginRegistry } from './kernel/pluginRegistry';
 import { modelStore } from './kernel/state/store';
 import { createProjectIO } from './kernel/services/projectIO';
 import { downloadBlob } from './kernel/services/download';
+import { refreshThreats } from './kernel/threats/refresh';
 import { createNotice } from './kernel/ui/notice';
+import { bindCanvasHighlight, createSelectionBus } from './kernel/ui/selection';
 import { mountShell, type ShellActions } from './kernel/ui/shell';
 import { mountViewToggle } from './kernel/ui/viewToggle';
 import { SlotRegistry } from './kernel/ui/slots';
@@ -15,20 +17,11 @@ import { registerPlugins } from './plugins/index';
 
 const events = new KernelEventBus();
 const registry = new PluginRegistry(events);
+const selection = createSelectionBus();
 
 registerPlugins(registry);
 // Let the state store announce `ModelChanged` on the bus (the diagram plug-in listens for it).
 modelStore.getState().connectEvents(events);
-
-const slots = new SlotRegistry();
-
-slots.add({
-    id: 'threats-panel',
-    slot: 'threats',
-    mount(container) {
-        return mountThreatsPanel(container, modelStore);
-    },
-});
 
 const notice = createNotice();
 
@@ -52,6 +45,21 @@ function withPlugin<P>(plugin: P | undefined, what: string, run: (p: P) => Promi
     void run(plugin);
 }
 
+async function runThreatRefresh(): Promise<void> {
+    const methodologies = registry
+        .getByKind('methodology')
+        .filter((p): p is Methodology => p.kind === 'methodology');
+    const result = await refreshThreats({ store: modelStore, events, methodologies });
+    if (!result.ok) {
+        notice.show('Open a project before refreshing threats.', 'error');
+        return;
+    }
+    notice.show(
+        `Threats refreshed: ${result.added} added, ${result.preserved} kept, ${result.removed} removed.`,
+        'info',
+    );
+}
+
 const actions: ShellActions = {
     onNew() {
         // Minimal blank project until K3 (#14) adds the project manager.
@@ -67,9 +75,23 @@ const actions: ShellActions = {
         withPlugin(first('exporter'), 'exporter', (e) => io.exportWith(e));
     },
     onRefreshThreats() {
-        /* wired in threat manager / threats panel tickets */
+        void runThreatRefresh();
     },
 };
+
+const slots = new SlotRegistry();
+
+slots.add({
+    id: 'threats-panel',
+    slot: 'threats',
+    mount(container) {
+        return mountThreatsPanel(container, {
+            store: modelStore,
+            selection,
+            onRefresh: runThreatRefresh,
+        });
+    },
+});
 
 // Warn before leaving with unsaved changes (S1 acceptance: save, reload, open).
 window.addEventListener('beforeunload', (event) => {
@@ -123,14 +145,17 @@ async function registerDiagramSlot(): Promise<void> {
         slot: 'canvas',
         mount(container) {
             const visual = document.createElement('div');
+            visual.className = 'tp-canvas-host';
             visual.style.cssText = 'flex:1;min-height:0;height:100%;';
             const accessible = document.createElement('div');
             accessible.className = 'tp-diagram-accessible';
             const toggle = mountViewToggle(container, { canvas: visual, list: accessible });
 
             const unbind = bindDiagram({ diagram, container: visual, store: modelStore });
+            const unbindHighlight = bindCanvasHighlight(visual, selection);
             accessible.append(diagram.getAccessibleView());
             return () => {
+                unbindHighlight();
                 unbind();
                 toggle.destroy();
             };
