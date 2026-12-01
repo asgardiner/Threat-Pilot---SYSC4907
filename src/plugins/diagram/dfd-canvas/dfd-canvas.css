@@ -77,3 +77,173 @@
     outline: 2px solid #2563eb;
     outline-offset: 1px;
 }
+
+/* ── layout: canvas + properties panel ─────────────────────────────────────── */
+
+.dfd-layout {
+    display: flex;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+}
+
+.dfd-layout__canvas {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+}
+
+/* ── trust boundary box ────────────────────────────────────────────────────── */
+
+.dfd-boundary {
+    box-sizing: border-box;
+    width: 100%;
+    height: 100%;
+    border: 2px dashed #b91c1c;
+    border-radius: 8px;
+    background: rgb(185 28 28 / 4%);
+    pointer-events: none; /* only the label below is clickable */
+}
+
+.dfd-boundary[data-selected='true'] {
+    border-style: solid;
+    background: rgb(185 28 28 / 8%);
+}
+
+.dfd-boundary__label {
+    pointer-events: auto;
+    margin: 4px 6px;
+    padding: 2px 8px;
+    border: 1px solid #b91c1c;
+    border-radius: 4px;
+    background: #ffffff;
+    color: #7f1d1d;
+    font: 600 12px system-ui, sans-serif;
+    cursor: pointer;
+}
+
+.dfd-boundary__label[aria-pressed='true'] {
+    background: #b91c1c;
+    color: #ffffff;
+}
+
+.dfd-boundary__label:focus-visible {
+    outline: 2px solid #2563eb;
+    outline-offset: 1px;
+}
+
+/* ── properties panel ──────────────────────────────────────────────────────── */
+
+.dfd-panel {
+    flex: none;
+    box-sizing: border-box;
+    width: 16rem;
+    height: 100%;
+    overflow-y: auto;
+    padding: 0.75rem;
+    border-left: 1px solid #cbd5e1;
+    background: #f8fafc;
+    color: #0f172a;
+    font: 14px/1.4 system-ui, sans-serif;
+}
+
+.dfd-panel h2 {
+    margin: 0 0 0.5rem;
+    font-size: 1rem;
+}
+
+.dfd-panel h3 {
+    margin: 1rem 0 0.25rem;
+    font-size: 0.9rem;
+}
+
+.dfd-panel__type,
+.dfd-panel__hint {
+    margin: 0 0 0.75rem;
+    color: #475569;
+}
+
+.dfd-field {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin-bottom: 0.75rem;
+}
+
+.dfd-field label {
+    font-weight: 600;
+}
+
+.dfd-field input,
+.dfd-field textarea {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 4px 6px;
+    border: 1px solid #94a3b8;
+    border-radius: 4px;
+    background: #ffffff;
+    color: inherit;
+    font: inherit;
+}
+
+.dfd-panel fieldset {
+    margin: 0 0 0.75rem;
+    padding: 0.4rem 0.6rem;
+    border: 1px solid #cbd5e1;
+    border-radius: 4px;
+}
+
+.dfd-panel legend {
+    padding: 0 4px;
+    font-weight: 600;
+}
+
+.dfd-check {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    padding: 2px 0;
+    cursor: pointer;
+}
+
+.dfd-check input {
+    margin-top: 3px;
+}
+
+.dfd-panel__list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.dfd-panel__list button,
+.dfd-panel__danger {
+    padding: 4px 10px;
+    border: 1px solid #94a3b8;
+    border-radius: 4px;
+    background: #ffffff;
+    color: #0f172a;
+    font: 13px system-ui, sans-serif;
+    cursor: pointer;
+}
+
+.dfd-panel__list li + li {
+    margin-top: 4px;
+}
+
+.dfd-panel__list button {
+    width: 100%;
+    text-align: left;
+}
+
+.dfd-panel__danger {
+    border-color: #b91c1c;
+    color: #7f1d1d;
+}
+
+.dfd-panel input:focus-visible,
+.dfd-panel textarea:focus-visible,
+.dfd-panel button:focus-visible {
+    outline: 2px solid #2563eb;
+    outline-offset: 1px;
+}
