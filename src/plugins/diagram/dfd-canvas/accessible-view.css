@@ -1,0 +1,167 @@
+/* Accessible list view (D3). Colours match dfd-canvas.css. Selection is shown by weight and a
+   bar as well as colour, so it does not depend on colour perception alone. */
+
+.dfd-list {
+    box-sizing: border-box;
+    padding: 0.75rem;
+    color: #0f172a;
+    font: 14px/1.4 system-ui, sans-serif;
+}
+
+.dfd-list__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 0.75rem;
+}
+
+.dfd-list button {
+    padding: 4px 10px;
+    border: 1px solid #94a3b8;
+    border-radius: 4px;
+    background: #f8fafc;
+    color: #0f172a;
+    font: 13px system-ui, sans-serif;
+    cursor: pointer;
+}
+
+.dfd-list button:hover {
+    background: #e2e8f0;
+}
+
+.dfd-list :focus-visible {
+    outline: 2px solid #2563eb;
+    outline-offset: 1px;
+}
+
+/* ── tree ──────────────────────────────────────────────────────────────────── */
+
+.dfd-list__tree,
+.dfd-list__tree ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.dfd-list__tree ul {
+    margin-left: 1.25rem;
+}
+
+/* The focus ring goes on the label, not the whole <li>, which also contains its children. */
+.dfd-list__tree [role='treeitem']:focus {
+    outline: none;
+}
+
+.dfd-list__label {
+    display: block;
+    padding: 3px 8px;
+    border-left: 4px solid transparent;
+    border-radius: 3px;
+    cursor: pointer;
+}
+
+.dfd-list__tree [role='treeitem']:focus > .dfd-list__label {
+    outline: 2px solid #2563eb;
+    outline-offset: 1px;
+}
+
+.dfd-list__tree [role='treeitem'][aria-selected='true'] > .dfd-list__label {
+    border-left-color: #1d4ed8;
+    background: #dbeafe;
+    font-weight: 600;
+}
+
+.dfd-list__tree [data-kind='group'] > .dfd-list__label {
+    font-weight: 700;
+}
+
+.dfd-list__tree [aria-expanded='true'] > .dfd-list__label::before {
+    content: '\25BE\00a0'; /* ▾ */
+}
+
+.dfd-list__tree [aria-expanded='false'] > .dfd-list__label::before {
+    content: '\25B8\00a0'; /* ▸ */
+}
+
+/* ── inline forms ──────────────────────────────────────────────────────────── */
+
+.dfd-list__form {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    max-width: 24rem;
+    margin-bottom: 0.75rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    background: #f8fafc;
+}
+
+.dfd-list__form h2 {
+    margin: 0;
+    font-size: 1rem;
+}
+
+.dfd-list__form label {
+    display: block;
+    font-weight: 600;
+}
+
+.dfd-list__form select,
+.dfd-list__form input[type='text'] {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 4px 6px;
+    border: 1px solid #94a3b8;
+    border-radius: 4px;
+    background: #ffffff;
+    color: inherit;
+    font: inherit;
+}
+
+.dfd-list__form fieldset {
+    margin: 0;
+    padding: 0.4rem 0.6rem;
+    border: 1px solid #cbd5e1;
+    border-radius: 4px;
+}
+
+.dfd-list__form legend {
+    padding: 0 4px;
+    font-weight: 600;
+}
+
+.dfd-list__check {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    font-weight: 400;
+}
+
+.dfd-list__buttons {
+    display: flex;
+    gap: 6px;
+}
+
+.dfd-list__error {
+    margin: 0;
+    color: #991b1b;
+    font-weight: 600;
+}
+
+.dfd-list__error:empty {
+    display: none;
+}
+
+/* Announcements for screen readers only. */
+.dfd-sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+}
