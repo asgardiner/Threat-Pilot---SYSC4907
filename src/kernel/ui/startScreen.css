@@ -1,0 +1,71 @@
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+.tp-start {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: 100%;
+  padding: 2rem 1.25rem;
+  font-family: system-ui, sans-serif;
+  color: #1a1a1a;
+  background: linear-gradient(180deg, #f8fafc 0%, #eef2f7 100%);
+}
+
+.tp-start-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1rem;
+  max-width: 36rem;
+  width: 100%;
+}
+
+.tp-start-title {
+  margin: 0;
+  font-size: 2rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.tp-start-lead {
+  margin: 0;
+  color: #333;
+  font-size: 1.05rem;
+  line-height: 1.45;
+}
+
+.tp-start-hints {
+  margin: 0;
+  padding-left: 1.25rem;
+  color: #444;
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+
+.tp-start-hints li + li {
+  margin-top: 0.35rem;
+}
+
+.tp-start-load {
+  margin-top: 0.5rem;
+  padding: 0.55rem 1.1rem;
+  border: 1px solid #0b57d0;
+  border-radius: 4px;
+  background: #0b57d0;
+  color: #fff;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 600;
+}
+
+.tp-start-load:hover {
+  background: #0842a0;
+  border-color: #0842a0;
+}
