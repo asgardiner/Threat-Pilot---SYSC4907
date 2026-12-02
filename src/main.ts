@@ -1,6 +1,7 @@
 import type { Diagram, Methodology, Plugin } from './kernel/contracts';
 import { bindDiagram } from './kernel/diagramBinding';
 import { KernelEventBus } from './kernel/eventBus';
+import { makeOnboardingSample } from './kernel/model/fixtures';
 import { SCHEMA_VERSION } from './kernel/model/schema';
 import { PluginRegistry } from './kernel/pluginRegistry';
 import { modelStore } from './kernel/state/store';
@@ -12,6 +13,7 @@ import { bindCanvasHighlight, createSelectionBus } from './kernel/ui/selection';
 import { mountShell, type ShellActions } from './kernel/ui/shell';
 import { mountViewToggle } from './kernel/ui/viewToggle';
 import { SlotRegistry } from './kernel/ui/slots';
+import { mountStartScreen } from './kernel/ui/startScreen';
 import { mountThreatsPanel } from './kernel/ui/threatsPanel';
 import { registerPlugins } from './plugins/index';
 
@@ -99,8 +101,8 @@ window.addEventListener('beforeunload', (event) => {
 });
 
 /**
- * The diagram needs an open project to mount against. Start with a blank one (not marked dirty)
- * until K3 (#14) adds a real project manager / start screen.
+ * Blank project fallback for New / shell mount when nothing is open.
+ * Cold start uses the start screen (issue #24) instead of auto-creating this.
  */
 function ensureProject(): void {
     if (modelStore.getState().project) return;
@@ -174,8 +176,6 @@ async function enableIoPlugins(): Promise<void> {
 }
 
 async function boot(): Promise<void> {
-    ensureProject();
-
     for (const [what, start] of [
         ['Storage / exporter', enableIoPlugins],
         ['Diagram', registerDiagramSlot],
@@ -191,7 +191,34 @@ async function boot(): Promise<void> {
     const root = document.getElementById('root');
     if (!root) throw new Error('#root is missing');
 
-    mountShell(root, { slots, actions, notice: notice.element });
+    let unmount: (() => void) | undefined;
+
+    const showShell = () => {
+        unmount?.();
+        if (!modelStore.getState().project) ensureProject();
+        unmount = mountShell(root, { slots, actions, notice: notice.element });
+    };
+
+    const showStart = () => {
+        unmount?.();
+        unmount = mountStartScreen(root, {
+            onLoadSample() {
+                const result = modelStore.getState().loadProject(makeOnboardingSample());
+                if (!result.ok) {
+                    console.error('Failed to load sample project', result.errors);
+                    notice.show('Could not load the sample project.', 'error');
+                    return;
+                }
+                showShell();
+            },
+        });
+    };
+
+    if (modelStore.getState().project) {
+        showShell();
+    } else {
+        showStart();
+    }
 }
 
 void boot();
