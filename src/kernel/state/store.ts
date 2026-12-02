@@ -74,6 +74,11 @@ export interface ModelActions {
      */
     updateThreat(id: Id, patch: Patch<Threat>): void;
     removeThreat(id: Id): void;
+    /**
+     * Replace the whole threats list in one undoable commit (refresh-merge / bulk apply).
+     * Validates every target against the open project.
+     */
+    replaceThreats(threats: Threat[]): void;
 
     undo(): void;
     redo(): void;
@@ -285,6 +290,16 @@ export function createModelStore(options: ModelStoreOptions = {}): StoreApi<Mode
                 const p = requireProject();
                 requireExisting('Threat', p.threats, id);
                 commit({ ...p, threats: p.threats.filter((t) => t.id !== id) });
+            },
+            replaceThreats(threats) {
+                const p = requireProject();
+                const seen = new Set<Id>();
+                for (const threat of threats) {
+                    if (seen.has(threat.id)) throw new ModelError(`Threat "${threat.id}" already exists`);
+                    seen.add(threat.id);
+                    checkThreatTarget(p, threat.target);
+                }
+                commit({ ...p, threats: [...threats] });
             },
 
             // ── history ────────────────────────────────────────────────────────────

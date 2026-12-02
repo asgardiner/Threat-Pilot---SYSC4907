@@ -229,6 +229,16 @@ describe('threats', () => {
         expect(() => s().updateThreat('zzz', { title: 'x' })).toThrow('Threat "zzz" does not exist');
         expect(() => s().removeThreat('zzz')).toThrow(ModelError);
     });
+
+    it('replaceThreats swaps the list in one commit and validates targets', () => {
+        const { s, p } = setup();
+        const next = [{ ...userThreat(), id: 't-new', target: { kind: 'element' as const, id: 'e1' } }];
+        s().replaceThreats(next);
+        expect(p().threats.map((t) => t.id)).toEqual(['t-new']);
+        expect(() =>
+            s().replaceThreats([{ ...userThreat(), id: 'bad', target: { kind: 'element', id: 'ghost' } }]),
+        ).toThrow('ghost');
+    });
 });
 
 describe('dirty tracking and ModelChanged', () => {

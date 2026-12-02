@@ -114,6 +114,22 @@ body,
   flex-direction: column;
 }
 
+/* Threats panel → canvas highlight (issue #23). */
+.tp-canvas-host .react-flow__node,
+.tp-canvas-host .react-flow__edge-path {
+  transition: outline 0.15s ease, stroke 0.15s ease;
+}
+
+.tp-canvas-host .react-flow__node[data-tp-highlight='true'] {
+  outline: 2px solid #0b57d0;
+  outline-offset: 3px;
+}
+
+.tp-canvas-host .react-flow__edge[data-tp-highlight='true'] .react-flow__edge-path {
+  stroke: #0b57d0;
+  stroke-width: 3;
+}
+
 .tp-view-toggle {
   flex: none;
   padding: 0.35rem 0.75rem;
