@@ -3,6 +3,7 @@ import './shell.css';
 
 export interface ShellActions {
     onNew(): void;
+    onProjects(): void;
     onOpen(): void;
     onSave(): void;
     onExport(): void;
@@ -24,6 +25,7 @@ const EMPTY_MESSAGES: Record<SlotId, string> = {
 
 const TOOLBAR_BUTTONS: ReadonlyArray<{ label: string; action: keyof ShellActions }> = [
     { label: 'New', action: 'onNew' },
+    { label: 'Projects', action: 'onProjects' },
     { label: 'Open', action: 'onOpen' },
     { label: 'Save', action: 'onSave' },
     { label: 'Export', action: 'onExport' },

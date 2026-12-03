@@ -7,6 +7,7 @@ import { SlotRegistry } from './slots';
 function stubActions(overrides: Partial<ShellActions> = {}): ShellActions {
     return {
         onNew: vi.fn(),
+        onProjects: vi.fn(),
         onOpen: vi.fn(),
         onSave: vi.fn(),
         onExport: vi.fn(),
@@ -30,18 +31,20 @@ describe('mountShell', () => {
         mountShell(root, { slots: new SlotRegistry(), actions });
 
         const buttons = [...root.querySelectorAll('.tp-toolbar button')].map((b) => b.textContent);
-        expect(buttons).toEqual(['New', 'Open', 'Save', 'Export', 'Refresh threats']);
+        expect(buttons).toEqual(['New', 'Projects', 'Open', 'Save', 'Export', 'Refresh threats']);
 
         const byLabel = (label: string) =>
             [...root.querySelectorAll('.tp-toolbar button')].find((b) => b.textContent === label) as HTMLButtonElement;
 
         byLabel('New').click();
+        byLabel('Projects').click();
         byLabel('Open').click();
         byLabel('Save').click();
         byLabel('Export').click();
         byLabel('Refresh threats').click();
 
         expect(actions.onNew).toHaveBeenCalledOnce();
+        expect(actions.onProjects).toHaveBeenCalledOnce();
         expect(actions.onOpen).toHaveBeenCalledOnce();
         expect(actions.onSave).toHaveBeenCalledOnce();
         expect(actions.onExport).toHaveBeenCalledOnce();
