@@ -54,6 +54,8 @@ export function createProjectIO(deps: ProjectIODeps): ProjectIO {
     const now = deps.now ?? (() => new Date().toISOString());
     const newId = deps.newId ?? (() => crypto.randomUUID());
     let current: { storageId: Id; ref: StorageRef; revision: Revision | null } | null = null;
+    /** Which project `current` belongs to. Switching projects (K3) must not reuse another project's file. */
+    let currentProjectId: Id | null = null;
 
     const okToDiscard = () => !store.getState().dirty || deps.confirmDiscard();
 
@@ -91,6 +93,7 @@ export function createProjectIO(deps: ProjectIODeps): ProjectIO {
             };
             store.getState().loadProject(blank);
             current = null;
+            currentProjectId = null;
             notify('Started a new threat model.', 'info');
         },
 
@@ -111,15 +114,16 @@ export function createProjectIO(deps: ProjectIODeps): ProjectIO {
                 const more = result.errors.length - listed.length;
                 notify(
                     `This file isn't a valid ThreatPilot model, so nothing was loaded ` +
-                        `(${result.errors.length} problem${result.errors.length === 1 ? '' : 's'}):\n` +
-                        formatValidationErrors(listed) +
-                        (more > 0 ? `\n…and ${more} more.` : ''),
+                    `(${result.errors.length} problem${result.errors.length === 1 ? '' : 's'}):\n` +
+                    formatValidationErrors(listed) +
+                    (more > 0 ? `\n…and ${more} more.` : ''),
                     'error',
                 );
                 return;
             }
 
             current = { storageId: storage.id, ref: await lastRef(storage, { path: '' }), revision: stored.revision };
+            currentProjectId = result.model.id;
             notify(`Opened "${result.model.title}".`, 'info');
         },
 
@@ -129,7 +133,7 @@ export function createProjectIO(deps: ProjectIODeps): ProjectIO {
                 notify('There is no project to save. Create or open one first.', 'error');
                 return;
             }
-            const sameStorage = current?.storageId === storage.id;
+            const sameStorage = current?.storageId === storage.id && currentProjectId === snapshot.id;
             const ref = sameStorage && current!.ref.path ? current!.ref : { path: `${fileSlug(snapshot.title)}.threatpilot.json` };
             const expected = sameStorage ? current!.revision : null;
 
@@ -154,6 +158,7 @@ export function createProjectIO(deps: ProjectIODeps): ProjectIO {
             // Only clear `dirty` if nothing changed while the save was in flight.
             if (store.getState().project === snapshot) store.getState().markSaved();
             current = { storageId: storage.id, ref: await lastRef(storage, ref), revision: result.revision };
+            currentProjectId = snapshot.id;
             notify(`Saved "${snapshot.title}".`, 'info');
         },
 

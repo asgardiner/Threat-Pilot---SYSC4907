@@ -3,6 +3,8 @@ import './startScreen.css';
 export interface MountStartScreenOptions {
     /** Called when the user clicks "Load sample". */
     onLoadSample(): void;
+    /** Optional: shows a "Create project" button (K3). */
+    onCreateProject?(): void;
 }
 
 function el<K extends keyof HTMLElementTagNameMap>(
@@ -27,7 +29,7 @@ function el<K extends keyof HTMLElementTagNameMap>(
  * Primary action loads a small demo model so newcomers can find a threat quickly.
  */
 export function mountStartScreen(root: HTMLElement, options: MountStartScreenOptions): () => void {
-    const { onLoadSample } = options;
+    const { onLoadSample, onCreateProject } = options;
 
     const heading = el('h1', { className: 'tp-start-title', textContent: 'ThreatPilot' });
 
@@ -60,7 +62,17 @@ export function mountStartScreen(root: HTMLElement, options: MountStartScreenOpt
         onLoadSample();
     });
 
-    const inner = el('div', { className: 'tp-start-inner' }, [heading, lead, hints, loadButton]);
+    const createButton = el('button', {
+        type: 'button',
+        className: 'tp-start-create',
+        textContent: 'Create project',
+    });
+    createButton.addEventListener('click', () => {
+        onCreateProject?.();
+    });
+
+    const actionRow = el('div', { className: 'tp-start-actions' }, onCreateProject ? [loadButton, createButton] : [loadButton]);
+    const inner = el('div', { className: 'tp-start-inner' }, [heading, lead, hints, actionRow]);
     const screen = el('div', { className: 'tp-start', role: 'main', 'aria-label': 'Start' }, [inner]);
 
     root.replaceChildren(screen);

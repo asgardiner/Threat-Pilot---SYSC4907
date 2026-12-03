@@ -6,10 +6,13 @@ import { SCHEMA_VERSION } from './kernel/model/schema';
 import { PluginRegistry } from './kernel/pluginRegistry';
 import { modelStore } from './kernel/state/store';
 import { createProjectIO } from './kernel/services/projectIO';
+import { createProjectLibrary, syncLibraryWithStore } from './kernel/services/projectLibrary';
+import { createProjectManager } from './kernel/services/projectManager';
 import { downloadBlob } from './kernel/services/download';
 import { refreshThreats } from './kernel/threats/refresh';
 import { createNotice } from './kernel/ui/notice';
 import { bindCanvasHighlight, createSelectionBus } from './kernel/ui/selection';
+import { mountProjectList } from './kernel/ui/projectList';
 import { mountShell, type ShellActions } from './kernel/ui/shell';
 import { mountViewToggle } from './kernel/ui/viewToggle';
 import { SlotRegistry } from './kernel/ui/slots';
@@ -26,6 +29,29 @@ registerPlugins(registry);
 modelStore.getState().connectEvents(events);
 
 const notice = createNotice();
+
+// K3: projects kept in this browser (memory + localStorage). `sync` keeps the library's copy of the
+// open project current, so reopening it from the list restores the latest edits.
+const library = createProjectLibrary({
+    onProblem(message) {
+        console.warn(message);
+        notice.show(message, 'error');
+    },
+    onPersistError(err) {
+        console.error('Could not write the project list to localStorage', err);
+        notice.show(
+            'Could not store the project list in this browser (storage is full or blocked). ' +
+            'Projects are kept for this session only, so save to a file to keep your work.',
+            'error',
+        );
+    },
+});
+const sync = syncLibraryWithStore(library, modelStore);
+const manager = createProjectManager({ library, store: modelStore, flush: sync.flush });
+window.addEventListener('pagehide', sync.flush);
+
+/** Set by `boot()`; lets toolbar actions switch to the project list. */
+let showProjects: (startCreating?: boolean) => void = () => {};
 
 const io = createProjectIO({
     store: modelStore,
@@ -64,8 +90,10 @@ async function runThreatRefresh(): Promise<void> {
 
 const actions: ShellActions = {
     onNew() {
-        // Minimal blank project until K3 (#14) adds the project manager.
-        io.newProject();
+        showProjects(true);
+    },
+    onProjects() {
+        showProjects(false);
     },
     onOpen() {
         withPlugin(first('storage'), 'storage', (s) => io.open(s));
@@ -199,23 +227,43 @@ async function boot(): Promise<void> {
         unmount = mountShell(root, { slots, actions, notice: notice.element });
     };
 
+    const loadSample = () => {
+        sync.flush();
+        const result = modelStore.getState().loadProject(makeOnboardingSample());
+        if (!result.ok) {
+            console.error('Failed to load sample project', result.errors);
+            notice.show('Could not load the sample project.', 'error');
+            return;
+        }
+        showShell();
+    };
+
+    showProjects = (startCreating = false) => {
+        unmount?.();
+        unmount = mountProjectList(root, {
+            manager,
+            notice: notice.element,
+            startCreating,
+            confirmDelete: (project) =>
+                window.confirm(`Delete "${project.title}"? This can't be undone.`),
+            onOpened: () => showShell(),
+            onClose: showShell,
+            onLoadSample: loadSample,
+        });
+    };
+
     const showStart = () => {
         unmount?.();
         unmount = mountStartScreen(root, {
-            onLoadSample() {
-                const result = modelStore.getState().loadProject(makeOnboardingSample());
-                if (!result.ok) {
-                    console.error('Failed to load sample project', result.errors);
-                    notice.show('Could not load the sample project.', 'error');
-                    return;
-                }
-                showShell();
-            },
+            onLoadSample: loadSample,
+            onCreateProject: () => showProjects(true),
         });
     };
 
     if (modelStore.getState().project) {
         showShell();
+    } else if (library.list().length > 0) {
+        showProjects();
     } else {
         showStart();
     }

@@ -1,0 +1,192 @@
+.tp-projects {
+    box-sizing: border-box;
+    min-height: 100%;
+    padding: 1.5rem 1.25rem;
+    font-family: system-ui, sans-serif;
+    color: #1a1a1a;
+    background: linear-gradient(180deg, #f8fafc 0%, #eef2f7 100%);
+}
+
+.tp-projects-inner {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    max-width: 48rem;
+    margin: 0 auto;
+}
+
+.tp-projects-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.tp-projects-title {
+    margin: 0;
+    font-size: 1.75rem;
+    letter-spacing: -0.02em;
+}
+
+.tp-projects-actions,
+.tp-project-actions,
+.tp-projects-form-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.tp-projects button {
+    padding: 0.4rem 0.85rem;
+    border: 1px solid #b0b0b0;
+    border-radius: 4px;
+    background: #fafafa;
+    color: inherit;
+    cursor: pointer;
+    font: inherit;
+}
+
+.tp-projects button:hover {
+    background: #eee;
+}
+
+.tp-projects-new,
+.tp-projects-form button[type='submit'] {
+    border-color: #0b57d0;
+    background: #0b57d0;
+    color: #fff;
+    font-weight: 600;
+}
+
+.tp-projects .tp-projects-new:hover,
+.tp-projects .tp-projects-form button[type='submit']:hover {
+    background: #0842a0;
+}
+
+.tp-projects .tp-project-delete {
+    border-color: #b3261e;
+    color: #8b1a1a;
+}
+
+.tp-projects-status,
+.tp-projects-error,
+.tp-projects-form-error {
+    margin: 0;
+}
+
+.tp-projects-status:not(:empty) {
+    color: #1e5e2e;
+}
+
+.tp-projects-error:not(:empty),
+.tp-projects-form-error:not(:empty) {
+    padding: 0.35rem 0.75rem;
+    border-radius: 4px;
+    background: #fdecea;
+    color: #8b1a1a;
+    white-space: pre-line;
+}
+
+.tp-projects-form {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding: 1rem;
+    border: 1px solid #d0d0d0;
+    border-radius: 6px;
+    background: #fff;
+}
+
+.tp-projects-form h2 {
+    margin: 0;
+    font-size: 1.1rem;
+}
+
+.tp-projects-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.tp-projects-field label {
+    font-weight: 600;
+}
+
+.tp-projects-field input,
+.tp-projects-field textarea {
+    padding: 0.4rem 0.5rem;
+    border: 1px solid #b0b0b0;
+    border-radius: 4px;
+    font: inherit;
+}
+
+.tp-projects-field small {
+    color: #555;
+}
+
+.tp-projects-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.tp-project {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.85rem 1rem;
+    border: 1px solid #d0d0d0;
+    border-radius: 6px;
+    background: #fff;
+}
+
+.tp-project-body {
+    flex: 1 1 18rem;
+    min-width: 0;
+}
+
+.tp-project-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.tp-project-title {
+    margin: 0;
+    font-size: 1.05rem;
+    overflow-wrap: anywhere;
+}
+
+/* Text label as well as colour, so "open" is not colour-only. */
+.tp-project-badge {
+    padding: 0.05rem 0.5rem;
+    border: 1px solid #0b57d0;
+    border-radius: 999px;
+    background: #e8f0fe;
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+.tp-project-meta,
+.tp-project-description {
+    margin: 0.3rem 0 0;
+    font-size: 0.9rem;
+    color: #444;
+    overflow-wrap: anywhere;
+}
+
+.tp-projects-empty {
+    margin: 0;
+    color: #555;
+}
+
+.tp-projects-empty[hidden] {
+    display: none;
+}

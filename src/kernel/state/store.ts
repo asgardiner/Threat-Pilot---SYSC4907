@@ -8,6 +8,7 @@ import type {
     Threat,
     TrustBoundary,
 } from '@kernel/contracts';
+import { isMetadataUnchanged, normalizeMetadataPatch, type ProjectMetadata } from '../model/metadata';
 import { validateModel, type ValidationResult } from '../model/schema';
 
 /**
@@ -51,6 +52,12 @@ export interface ModelActions {
     markSaved(): void;
     /** Closes the project. */
     closeProject(): void;
+
+    /**
+     * Edit title / owner / description / reviewers (FR 1) as one undoable change. Text is trimmed, the
+     * reviewer list cleaned, and a blank title rejected with a `ModelError`. No-op if nothing changes.
+     */
+    updateMetadata(patch: Partial<ProjectMetadata>): void;
 
     addElement(element: Element): void;
     updateElement(id: Id, patch: Patch<Element>): void;
@@ -186,6 +193,15 @@ export function createModelStore(options: ModelStoreOptions = {}): StoreApi<Mode
 
             closeProject() {
                 set({ project: null, savedProject: null, dirty: false, past: [], future: [], canUndo: false, canRedo: false });
+            },
+
+            // ── metadata ───────────────────────────────────────────────────────────
+            updateMetadata(patch) {
+                const p = requireProject();
+                const result = normalizeMetadataPatch(patch);
+                if (!result.ok) throw new ModelError(result.error);
+                if (isMetadataUnchanged(p, result.value)) return;
+                commit({ ...p, ...result.value });
             },
 
             // ── elements ───────────────────────────────────────────────────────────

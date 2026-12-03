@@ -384,3 +384,30 @@ describe('undo / redo', () => {
         expect(s().past).toHaveLength(HISTORY_LIMIT);
     });
 });
+
+describe('updateMetadata (K3)', () => {
+    it('changes title, owner, description and reviewers as one undoable, dirtying change', () => {
+        const { s, p, changed } = setup();
+        s().updateMetadata({ title: ' New title ', owner: 'carol', description: 'About', reviewers: ['dan', 'dan', ' eve '] });
+        expect(p()).toMatchObject({ title: 'New title', owner: 'carol', description: 'About', reviewers: ['dan', 'eve'] });
+        expect(s().dirty).toBe(true);
+        expect(changed).toHaveBeenCalledOnce();
+
+        s().undo();
+        expect(p()).toMatchObject({ title: 'Sample', owner: 'alice', reviewers: ['bob'] });
+        expect(s().dirty).toBe(false);
+    });
+
+    it('rejects a blank title and does nothing when nothing changes', () => {
+        const { s, p, changed } = setup();
+        expect(() => s().updateMetadata({ title: '  ' })).toThrow(ModelError);
+        s().updateMetadata({ title: 'Sample', reviewers: ['bob'] });
+        expect(p().title).toBe('Sample');
+        expect(s().dirty).toBe(false);
+        expect(changed).not.toHaveBeenCalled();
+    });
+
+    it('requires an open project', () => {
+        expect(() => createModelStore().getState().updateMetadata({ owner: 'x' })).toThrow(ModelError);
+    });
+});
